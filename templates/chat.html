@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Email Agent</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --sidebar-bg: #f7f5ee;
+    --chat-bg: #ffffff;
+    --input-bg: #f7f5ee;
+    --border: #e8e5dd;
+    --text: #2d2b28;
+    --text-muted: #9b9689;
+    --accent: #c96442;
+    --accent-hover: #b55838;
+    --accent-light: #faf5f2;
+    --user-bubble: #c96442;
+    --user-text: #ffffff;
+    --assistant-bg: transparent;
+    --hover: #f0ede5;
+    --active: #eae7de;
+    --danger: #c96442;
+    --success: #5a9a6e;
+    --warning: #c99542;
+    --card-bg: #faf8f4;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Söhne', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* --- Sidebar --- */
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    /* Leave room for macOS traffic light buttons */
+    padding-top: 28px;
+  }
+  .sidebar-header {
+    padding: 10px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sidebar-nav {
+    display: flex;
+    gap: 4px;
+    background: var(--hover);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .sidebar-nav-btn {
+    flex: 1;
+    padding: 6px 4px;
+    background: transparent;
+    color: var(--text-muted);
+    border: none;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 7px;
+    white-space: nowrap;
+    position: relative;
+  }
+  .sidebar-nav-btn:first-child { border-radius: 7px; }
+  .sidebar-nav-btn:last-child { border-radius: 7px; }
+  .sidebar-nav-btn.active {
+    background: white;
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .sidebar-nav-btn:not(.active):hover { background: rgba(255,255,255,0.5); }
+  .sidebar-nav-btn .nav-badge {
+    background: var(--accent);
+    color: white;
+    font-size: 8px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 4px;
+    border-radius: 7px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .new-chat-btn {
+    width: 100%;
+    padding: 9px 14px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .new-chat-btn:hover { background: var(--hover); }
+
+  .sidebar-section-title {
+    padding: 14px 14px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.3px;
+  }
+
+  .conv-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 6px 8px;
+  }
+  .conv-list::-webkit-scrollbar { width: 3px; }
+  .conv-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .conv-item {
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.1s;
+  }
+  .conv-item:hover { background: var(--hover); color: var(--text); }
+  .conv-item.active { background: var(--active); color: var(--text); }
+  .conv-item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .conv-item-actions {
+    display: none;
+    gap: 2px;
+    align-items: center;
+  }
+  .conv-item:hover .conv-item-actions { display: flex; }
+  .conv-action-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    line-height: 1;
+  }
+  .conv-action-btn:hover { background: var(--border); color: var(--text); }
+  .conv-action-btn.delete:hover { color: var(--danger); }
+
+  /* --- Campaign items in sidebar --- */
+  .campaign-item {
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .campaign-item:hover { background: var(--hover); }
+  .campaign-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .campaign-dot.active { background: var(--success); animation: pulse 2s infinite; }
+  .campaign-dot.stopped { background: var(--text-muted); }
+  .campaign-dot.goal_achieved { background: var(--success); }
+  .campaign-dot.max_exchanges_reached { background: var(--warning); }
+  .campaign-dot.taken_over { background: var(--accent); }
+  .campaign-info { flex: 1; overflow: hidden; }
+  .campaign-info-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text); }
+  .campaign-info-status { font-size: 10px; color: var(--text-muted); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .sidebar-footer {
+    padding: 10px 14px;
+    font-size: 10px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* --- Main chat area --- */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
+    background: var(--chat-bg);
+    /* Match sidebar top padding for traffic light clearance */
+    padding-top: 28px;
+  }
+
+  /* --- Messages --- */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .messages::-webkit-scrollbar { width: 5px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text-muted);
+  }
+  .empty-state .logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+  }
+  .empty-state p { font-size: 14px; }
+  .message-row {
+    display: flex;
+    gap: 10px;
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .message-row.user { justify-content: flex-end; }
+  .message-row.assistant { justify-content: flex-start; }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .avatar.user-avatar { background: var(--accent); color: white; }
+  .avatar.agent-avatar { background: var(--accent); color: white; }
+  .bubble {
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.5;
+    max-width: 85%;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .bubble.user-bubble {
+    background: var(--user-bubble);
+    color: var(--user-text);
+    border-bottom-right-radius: 4px;
+  }
+  .bubble.agent-bubble {
+    background: var(--input-bg);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+  .tools-badge {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* --- Campaign notification banner --- */
+  .campaign-notification {
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: slideIn 0.3s ease;
+  }
+  .campaign-notification.info {
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .campaign-notification.success {
+    background: #f0f7f2;
+    color: var(--success);
+  }
+  .campaign-notification.warning {
+    background: #fdf8f0;
+    color: var(--warning);
+  }
+  .campaign-notification .notif-icon { font-size: 13px; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* --- Input area --- */
+  .input-area {
+    padding: 12px 20px 20px;
+  }
+  .input-wrapper {
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 6px 6px 6px 16px;
+    transition: border-color 0.15s;
+  }
+  .input-wrapper:focus-within { border-color: var(--accent); }
+  .input-wrapper textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 8px 0;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    resize: none;
+    min-height: 24px;
+    max-height: 160px;
+    outline: none;
+    line-height: 1.4;
+  }
+  .input-wrapper textarea::placeholder { color: var(--text-muted); }
+  .send-btn {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .send-btn:hover { background: var(--accent-hover); }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* --- Thinking indicator --- */
+  .thinking {
+    display: flex;
+    gap: 10px;
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    align-items: center;
+  }
+  .thinking-dots {
+    display: flex;
+    gap: 4px;
+    padding: 10px 14px;
+    background: var(--input-bg);
+    border-radius: 18px;
+  }
+  .thinking-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: blink 1.4s infinite both;
+  }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; }
+    40% { opacity: 1; }
+  }
+
+  /* ========== DASHBOARD ========== */
+  .dashboard {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 24px;
+  }
+  .dashboard::-webkit-scrollbar { width: 5px; }
+  .dashboard::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+
+  .dash-header {
+    max-width: 720px;
+    margin: 0 auto 24px;
+  }
+  .dash-header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .dash-header p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .dash-cards {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dash-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: border-color 0.15s;
+  }
+  .dash-card:hover { border-color: var(--text-muted); }
+
+  .dash-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .dash-card-left { flex: 1; min-width: 0; }
+  .dash-card-to {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dash-card-goal {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .dash-card-summary {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-style: italic;
+    line-height: 1.4;
+  }
+  .dash-card-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .dash-status-pill {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .dash-status-pill.active {
+    background: #e8f5ec;
+    color: var(--success);
+  }
+  .dash-status-pill.goal_achieved {
+    background: #e8f5ec;
+    color: var(--success);
+  }
+  .dash-status-pill.stopped {
+    background: #f0ede5;
+    color: var(--text-muted);
+  }
+  .dash-status-pill.max_exchanges_reached {
+    background: #fdf3e5;
+    color: var(--warning);
+  }
+  .dash-status-pill.taken_over {
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+
+  .dash-edit-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .dash-edit-btn:hover { background: var(--hover); color: var(--text); border-color: var(--text-muted); }
+
+  .dash-edit-panel {
+    display: none;
+    margin-top: 12px;
+    padding: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dash-edit-panel.hidden { display: none !important; }
+  .dash-edit-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dash-edit-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .dash-edit-input,
+  .dash-edit-select,
+  .dash-edit-textarea {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    background: white;
+    color: var(--text);
+  }
+  .dash-edit-input:focus,
+  .dash-edit-select:focus,
+  .dash-edit-textarea:focus { border-color: var(--accent); outline: none; }
+  .dash-edit-textarea { min-height: 60px; resize: vertical; }
+  .dash-edit-save-btn {
+    align-self: flex-end;
+    padding: 6px 16px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .dash-edit-save-btn:hover { background: var(--accent-hover); }
+
+  .dash-tone-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--input-bg);
+    color: var(--text-muted);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .dash-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .dash-progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .dash-progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+  .dash-progress-fill.active { background: var(--success); }
+  .dash-progress-fill.goal_achieved { background: var(--success); }
+  .dash-progress-fill.stopped { background: var(--text-muted); }
+  .dash-progress-fill.max_exchanges_reached { background: var(--warning); }
+  .dash-progress-fill.taken_over { background: var(--accent); }
+  .dash-progress-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .dash-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .dash-event {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 5px 0;
+    position: relative;
+  }
+  .dash-event-dot-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 16px;
+    flex-shrink: 0;
+    padding-top: 3px;
+  }
+  .dash-event-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .dash-event-dot.sent { background: var(--accent); }
+  .dash-event-dot.auto_reply { background: var(--accent); }
+  .dash-event-dot.reply_received { background: var(--success); }
+  .dash-event-dot.goal_achieved { background: var(--success); }
+  .dash-event-dot.stopped { background: var(--text-muted); }
+  .dash-event-dot.taken_over { background: var(--warning); }
+  .dash-event-dot.max_exchanges { background: var(--warning); }
+  .dash-event-line {
+    width: 1px;
+    flex: 1;
+    background: var(--border);
+    min-height: 8px;
+  }
+  .dash-event:last-child .dash-event-line { display: none; }
+  .dash-event-content { flex: 1; min-width: 0; }
+  .dash-event-summary {
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .dash-event-preview {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dash-event-time {
+    font-size: 10px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+  .dash-event-tone-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--text-muted);
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+
+  .dash-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .dash-empty-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+  }
+  .dash-empty p {
+    font-size: 14px;
+  }
+  .dash-empty .hint {
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  /* ========== BUILDER ========== */
+  .builder {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 24px;
+  }
+  .builder::-webkit-scrollbar { width: 5px; }
+  .builder::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+
+  .builder-header {
+    max-width: 560px;
+    margin: 0 auto 24px;
+  }
+  .builder-header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .builder-header p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .builder-form {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .builder-section {
+    margin-bottom: 24px;
+  }
+
+  .builder-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .builder-field {
+    margin-bottom: 14px;
+  }
+
+  .builder-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .builder-input,
+  .builder-select,
+  .builder-textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    background: white;
+    color: var(--text);
+    transition: border-color 0.15s;
+  }
+  .builder-input:focus,
+  .builder-select:focus,
+  .builder-textarea:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+  .builder-textarea {
+    min-height: 80px;
+    resize: vertical;
+  }
+
+  .builder-range-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .builder-range-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+  .builder-range-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .builder-checkpoint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .builder-checkpoint select {
+    padding: 7px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    background: white;
+    color: var(--text);
+    width: 90px;
+    flex-shrink: 0;
+  }
+  .builder-checkpoint select:focus { border-color: var(--accent); outline: none; }
+  .builder-checkpoint-arrow {
+    font-size: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .builder-checkpoint input[type="text"] {
+    flex: 1;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    background: white;
+    color: var(--text);
+  }
+  .builder-checkpoint input[type="text"]:focus { border-color: var(--accent); outline: none; }
+  .builder-checkpoint-remove {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .builder-checkpoint-remove:hover { background: var(--hover); color: var(--danger); }
+
+  .builder-add-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .builder-add-btn:hover { text-decoration: underline; }
+
+  .builder-template-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .builder-template-row input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+  }
+  .builder-template-row label {
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .builder-template-name-field {
+    margin-top: 8px;
+    display: none;
+  }
+
+  .builder-launch-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, opacity 0.15s;
+    margin-top: 8px;
+  }
+  .builder-launch-btn:hover { background: var(--accent-hover); }
+  .builder-launch-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .builder-error {
+    color: var(--danger);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  .builder-success-banner {
+    padding: 10px 14px;
+    background: #f0f7f2;
+    color: var(--success);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 16px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    animation: slideIn 0.3s ease;
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-nav">
+      <button class="sidebar-nav-btn active" id="navChat" onclick="switchView('chat')">
+        ✉ Chat
+      </button>
+      <button class="sidebar-nav-btn" id="navDash" onclick="switchView('dashboard')">
+        ◉ Activity <span class="nav-badge" id="activeBadge" style="display:none">0</span>
+      </button>
+      <button class="sidebar-nav-btn" id="navBuilder" onclick="switchView('builder')">
+        + New
+      </button>
+    </div>
+    <button class="new-chat-btn" id="newChatBtn" onclick="newConversation()">
+      + New chat
+    </button>
+  </div>
+  <div class="conv-list" id="convList">
+    <div id="campaignsSection" style="display:none">
+      <div class="sidebar-section-title">Campaigns</div>
+      <div id="campaignsList"></div>
+    </div>
+    <div class="sidebar-section-title">Recent</div>
+    <div id="conversationsList"></div>
+  </div>
+  <div class="sidebar-footer">AgentMail</div>
+</div>
+
+<!-- Main: Chat view -->
+<div class="main" id="chatView">
+  <div class="messages" id="messages">
+    <div class="empty-state" id="emptyState">
+      <div class="logo">✉</div>
+      <p>What can I help you with?</p>
+    </div>
+  </div>
+  <div class="input-area">
+    <div class="input-wrapper">
+      <textarea id="input" placeholder="Message…" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main: Dashboard view -->
+<div class="main" id="dashView" style="display:none">
+  <div class="dashboard" id="dashboard"></div>
+</div>
+
+<!-- Main: Builder view -->
+<div class="main" id="builderView" style="display:none">
+  <div class="builder" id="builder">
+
+    <div class="builder-success-banner" id="builderSuccessBanner">
+      <span>✓</span> Campaign launched! Switching to Activity view…
+    </div>
+
+    <div class="builder-header">
+      <h1>New Campaign</h1>
+      <p>Configure your autonomous email campaign</p>
+    </div>
+
+    <div class="builder-form">
+
+      <!-- Section: Basics -->
+      <div class="builder-section">
+        <div class="builder-section-title">Basics</div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bTo">To</label>
+          <input class="builder-input" type="email" id="bTo" placeholder="recipient@example.com" required>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bSubject">Subject</label>
+          <input class="builder-input" type="text" id="bSubject" placeholder="Email subject line" required>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bBody">Initial message</label>
+          <textarea class="builder-textarea" id="bBody" placeholder="The first email you'll send…" required></textarea>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bInbox">From inbox</label>
+          <select class="builder-select" id="bInbox">
+            <option value="">Loading inboxes…</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Section: Persona -->
+      <div class="builder-section">
+        <div class="builder-section-title">Persona</div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bName">Your name</label>
+          <input class="builder-input" type="text" id="bName" placeholder="e.g. Alex">
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bRole">Your role</label>
+          <input class="builder-input" type="text" id="bRole" placeholder="e.g. Founder at Acme">
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bContext">Context</label>
+          <textarea class="builder-textarea" id="bContext" placeholder="Background about you, calendly link, etc."></textarea>
+        </div>
+      </div>
+
+      <!-- Section: Behavior -->
+      <div class="builder-section">
+        <div class="builder-section-title">Behavior</div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bTone">Tone</label>
+          <select class="builder-select" id="bTone">
+            <option value="friendly">Friendly</option>
+            <option value="professional">Professional</option>
+            <option value="urgent">Urgent</option>
+            <option value="casual">Casual</option>
+            <option value="playful">Playful</option>
+          </select>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bMaxExchanges">Max exchanges</label>
+          <div class="builder-range-row">
+            <input type="range" id="bMaxExchanges" min="1" max="10" value="5"
+              oninput="document.getElementById('bMaxExchangesVal').textContent = this.value">
+            <span class="builder-range-val" id="bMaxExchangesVal">5</span>
+          </div>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bDelay">Reply delay</label>
+          <select class="builder-select" id="bDelay">
+            <option value="0,0">Instant</option>
+            <option value="5,15">Quick (5–15 min)</option>
+            <option value="8,25" selected>Natural (8–25 min)</option>
+            <option value="15,45">Slow (15–45 min)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Section: Goal -->
+      <div class="builder-section">
+        <div class="builder-section-title">Goal</div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bGoal">Goal</label>
+          <textarea class="builder-textarea" id="bGoal" placeholder="e.g. Get them to book a 30-min call" required></textarea>
+        </div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bSuccess">Success criteria <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
+          <textarea class="builder-textarea" id="bSuccess" placeholder="How do you know the goal is achieved?"></textarea>
+        </div>
+      </div>
+
+      <!-- Section: Checkpoints -->
+      <div class="builder-section">
+        <div class="builder-section-title">Checkpoints</div>
+        <div id="bCheckpoints"></div>
+        <button class="builder-add-btn" onclick="addCheckpoint()">+ Add checkpoint</button>
+      </div>
+
+      <!-- Section: Template -->
+      <div class="builder-section">
+        <div class="builder-section-title">Template</div>
+
+        <div class="builder-field">
+          <label class="builder-label" for="bTemplate">Load template</label>
+          <select class="builder-select" id="bTemplate" onchange="applyTemplate(this.value)">
+            <option value="">None</option>
+          </select>
+        </div>
+
+        <div class="builder-template-row">
+          <input type="checkbox" id="bSaveTemplate" onchange="toggleTemplateName(this.checked)">
+          <label for="bSaveTemplate">Save as template</label>
+        </div>
+        <div class="builder-template-name-field" id="bTemplateNameField">
+          <input class="builder-input" type="text" id="bTemplateName" placeholder="Template name">
+        </div>
+      </div>
+
+      <!-- Launch -->
+      <div class="builder-section">
+        <div id="bError" class="builder-error" style="display:none"></div>
+        <button class="builder-launch-btn" id="bLaunchBtn" onclick="launchCampaign()">
+          Launch Campaign →
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+let currentConvId = null;
+let sending = false;
+let lastEventTimestamp = "";
+let currentView = "chat"; // "chat", "dashboard", or "builder"
+
+function switchView(view) {
+  currentView = view;
+  document.getElementById("chatView").style.display = view === "chat" ? "flex" : "none";
+  document.getElementById("dashView").style.display = view === "dashboard" ? "flex" : "none";
+  document.getElementById("builderView").style.display = view === "builder" ? "flex" : "none";
+  document.getElementById("navChat").classList.toggle("active", view === "chat");
+  document.getElementById("navDash").classList.toggle("active", view === "dashboard");
+  document.getElementById("navBuilder").classList.toggle("active", view === "builder");
+  document.getElementById("newChatBtn").style.display = view === "chat" ? "" : "none";
+  if (view === "dashboard") renderDashboard();
+}
+
+// ============================
+// DASHBOARD
+// ============================
+let dashCampaigns = [];
+
+async function fetchDashboardData() {
+  try {
+    const res = await fetch("/api/campaigns");
+    dashCampaigns = await res.json();
+    const active = dashCampaigns.filter(c => c.status === "active").length;
+    const badge = document.getElementById("activeBadge");
+    if (active > 0) {
+      badge.textContent = active;
+      badge.style.display = "";
+    } else {
+      badge.style.display = "none";
+    }
+  } catch(e) {}
+}
+
+function renderDashboard() {
+  const container = document.getElementById("dashboard");
+
+  if (!dashCampaigns.length) {
+    container.innerHTML = `
+      <div class="dash-header">
+        <h1>Activity</h1>
+        <p>Track all your email campaigns in one place</p>
+      </div>
+      <div class="dash-empty">
+        <div class="dash-empty-icon">📭</div>
+        <p>No campaigns yet</p>
+        <p class="hint">Start one from the chat — e.g. "Email john@example.com and get them to book a call"</p>
+      </div>`;
+    return;
+  }
+
+  let html = `
+    <div class="dash-header">
+      <h1>Activity</h1>
+      <p>${dashCampaigns.length} campaign${dashCampaigns.length !== 1 ? 's' : ''} — ${dashCampaigns.filter(c => c.status === 'active').length} active</p>
+    </div>
+    <div class="dash-cards">`;
+
+  dashCampaigns.forEach(c => {
+    const statusLabels = {
+      active: "Active",
+      stopped: "Paused",
+      goal_achieved: "Goal achieved ✓",
+      max_exchanges_reached: "Max exchanges",
+      taken_over: "You took over",
+    };
+    const statusLabel = statusLabels[c.status] || c.status;
+    const pct = Math.round((c.exchanges / c.max_exchanges) * 100);
+    const log = c.log || [];
+    const toneBadge = c.tone ? `<span class="dash-tone-badge">${esc(c.tone)}</span>` : "";
+
+    html += `
+    <div class="dash-card">
+      <div class="dash-card-top">
+        <div class="dash-card-left">
+          <div class="dash-card-to">${esc(c.to)}${toneBadge}</div>
+          <div class="dash-card-goal">${esc(c.goal)}</div>
+          ${c.summary ? `<div class="dash-card-summary">${esc(c.summary)}</div>` : ''}
+        </div>
+        <div class="dash-card-right">
+          <button class="dash-edit-btn" onclick="toggleEditPanel('${c.id}')">✎ Edit</button>
+          <span class="dash-status-pill ${c.status}">${statusLabel}</span>
+        </div>
+      </div>
+      <div class="dash-progress">
+        <div class="dash-progress-bar">
+          <div class="dash-progress-fill ${c.status}" style="width:${pct}%"></div>
+        </div>
+        <span class="dash-progress-label">${c.exchanges} / ${c.max_exchanges} exchanges</span>
+      </div>
+      <div class="dash-edit-panel hidden" id="editPanel_${c.id}">
+        <div class="dash-edit-row">
+          <label class="dash-edit-label">Tone</label>
+          <select class="dash-edit-select" id="editTone_${c.id}">
+            <option value="friendly" ${c.tone === 'friendly' ? 'selected' : ''}>Friendly</option>
+            <option value="professional" ${c.tone === 'professional' ? 'selected' : ''}>Professional</option>
+            <option value="urgent" ${c.tone === 'urgent' ? 'selected' : ''}>Urgent</option>
+            <option value="casual" ${c.tone === 'casual' ? 'selected' : ''}>Casual</option>
+            <option value="playful" ${c.tone === 'playful' ? 'selected' : ''}>Playful</option>
+          </select>
+        </div>
+        <div class="dash-edit-row">
+          <label class="dash-edit-label">Goal</label>
+          <textarea class="dash-edit-textarea" id="editGoal_${c.id}">${esc(c.goal)}</textarea>
+        </div>
+        <div class="dash-edit-row">
+          <label class="dash-edit-label">Max exchanges</label>
+          <input class="dash-edit-input" type="number" min="1" max="20" id="editMax_${c.id}" value="${c.max_exchanges}">
+        </div>
+        <button class="dash-edit-save-btn" onclick="saveCampaignConfig('${c.id}')">Save</button>
+      </div>
+      <div class="dash-timeline">`;
+
+    log.forEach(ev => {
+      const time = formatTime(ev.timestamp);
+      const evToneBadge = ev.tone ? `<span class="dash-event-tone-badge">${esc(ev.tone)}</span>` : "";
+      html += `
+        <div class="dash-event">
+          <div class="dash-event-dot-col">
+            <div class="dash-event-dot ${ev.type}"></div>
+            <div class="dash-event-line"></div>
+          </div>
+          <div class="dash-event-content">
+            <div class="dash-event-summary">${esc(ev.summary)}${evToneBadge}</div>
+            ${ev.reply_preview ? `<div class="dash-event-preview">"${esc(ev.reply_preview)}"</div>` : ''}
+          </div>
+          <div class="dash-event-time">${time}</div>
+        </div>`;
+    });
+
+    html += `
+      </div>
+    </div>`;
+  });
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function toggleEditPanel(campaignId) {
+  const panel = document.getElementById("editPanel_" + campaignId);
+  if (!panel) return;
+  panel.classList.toggle("hidden");
+}
+
+async function saveCampaignConfig(campaignId) {
+  const tone = document.getElementById("editTone_" + campaignId).value;
+  const goal = document.getElementById("editGoal_" + campaignId).value.trim();
+  const maxExchanges = parseInt(document.getElementById("editMax_" + campaignId).value, 10);
+  try {
+    await fetch(`/api/campaigns/${campaignId}/config`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tone, goal, max_exchanges: maxExchanges }),
+    });
+    await loadCampaigns();
+    const panel = document.getElementById("editPanel_" + campaignId);
+    if (panel) panel.classList.add("hidden");
+  } catch(e) {
+    alert("Failed to save. Is the server running?");
+  }
+}
+
+function formatTime(ts) {
+  if (!ts) return "";
+  try {
+    const d = new Date(ts);
+    const now = new Date();
+    const diffMs = now - d;
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return "just now";
+    if (diffMin < 60) return diffMin + "m ago";
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return diffHr + "h ago";
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch(e) { return ""; }
+}
+
+// ============================
+// CONVERSATIONS
+// ============================
+async function loadConversations() {
+  const res = await fetch("/api/conversations");
+  const convs = await res.json();
+  const list = document.getElementById("conversationsList");
+  list.innerHTML = "";
+  convs.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "conv-item" + (c.id === currentConvId ? " active" : "");
+    div.innerHTML = `
+      <span class="conv-item-title">${esc(c.title)}</span>
+      <span class="conv-item-actions">
+        <button class="conv-action-btn" onclick="event.stopPropagation(); renameConv('${c.id}')" title="Rename">✎</button>
+        <button class="conv-action-btn delete" onclick="event.stopPropagation(); deleteConv('${c.id}')" title="Delete">✕</button>
+      </span>
+    `;
+    div.onclick = () => { switchView('chat'); openConversation(c.id); };
+    list.appendChild(div);
+  });
+}
+
+async function loadCampaigns() {
+  await fetchDashboardData();
+  try {
+    const section = document.getElementById("campaignsSection");
+    const list = document.getElementById("campaignsList");
+    if (!dashCampaigns.length) { section.style.display = "none"; return; }
+    section.style.display = "block";
+    list.innerHTML = "";
+    dashCampaigns.forEach(c => {
+      const div = document.createElement("div");
+      div.className = "campaign-item";
+      const statusLabel = {
+        active: "Active", stopped: "Stopped", goal_achieved: "Goal achieved",
+        max_exchanges_reached: "Max exchanges", taken_over: "Taken over",
+      }[c.status] || c.status;
+      div.innerHTML = `
+        <span class="campaign-dot ${c.status}"></span>
+        <div class="campaign-info">
+          <div class="campaign-info-to">${esc(c.to)}</div>
+          <div class="campaign-info-status">${esc(statusLabel)} · ${c.exchanges}/${c.max_exchanges}</div>
+        </div>
+      `;
+      div.title = `Goal: ${c.goal}\nID: ${c.id}`;
+      div.onclick = () => switchView('dashboard');
+      list.appendChild(div);
+    });
+  } catch (e) {}
+  if (currentView === "dashboard") renderDashboard();
+}
+
+async function newConversation() {
+  const res = await fetch("/api/conversations", { method: "POST" });
+  const data = await res.json();
+  currentConvId = data.id;
+  renderMessages([]);
+  const empty = document.getElementById("emptyState");
+  if (empty) empty.style.display = "flex";
+  loadConversations();
+  document.getElementById("input").focus();
+}
+
+async function openConversation(id) {
+  currentConvId = id;
+  const res = await fetch(`/api/conversations/${id}`);
+  const data = await res.json();
+  renderMessages(data.display_messages || []);
+  loadConversations();
+  document.getElementById("input").focus();
+}
+
+async function deleteConv(id) {
+  if (!confirm("Delete this conversation?")) return;
+  await fetch(`/api/conversations/${id}`, { method: "DELETE" });
+  if (currentConvId === id) {
+    currentConvId = null;
+    document.getElementById("messages").innerHTML = `
+      <div class="empty-state" id="emptyState">
+        <div class="logo">✉</div>
+        <p>What can I help you with?</p>
+      </div>`;
+  }
+  loadConversations();
+}
+
+async function renameConv(id) {
+  const name = prompt("New name:");
+  if (!name) return;
+  await fetch(`/api/conversations/${id}/rename`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: name }),
+  });
+  loadConversations();
+}
+
+function renderMessages(msgs) {
+  const container = document.getElementById("messages");
+  if (!msgs.length) {
+    container.innerHTML = `
+      <div class="empty-state" id="emptyState">
+        <div class="logo">✉</div>
+        <p>What can I help you with?</p>
+      </div>`;
+    return;
+  }
+  container.innerHTML = "";
+  msgs.forEach(m => {
+    if (m.role === "campaign_event") appendCampaignNotification(m.content, m.event_type);
+    else appendMessage(m.role, m.content, m.tools_used);
+  });
+  scrollBottom();
+}
+
+function appendMessage(role, content, toolsUsed) {
+  const container = document.getElementById("messages");
+  const empty = document.getElementById("emptyState");
+  if (empty) empty.style.display = "none";
+
+  const row = document.createElement("div");
+  row.className = `message-row ${role}`;
+
+  if (role === "assistant") {
+    let toolBadge = "";
+    if (toolsUsed && toolsUsed.length) {
+      toolBadge = `<div class="tools-badge">Used: ${toolsUsed.join(", ")}</div>`;
+    }
+    row.innerHTML = `
+      <div class="avatar agent-avatar">✉</div>
+      <div>
+        <div class="bubble agent-bubble">${formatText(content)}</div>
+        ${toolBadge}
+      </div>`;
+  } else {
+    row.innerHTML = `
+      <div class="bubble user-bubble">${esc(content)}</div>`;
+  }
+  container.appendChild(row);
+  scrollBottom();
+}
+
+function appendCampaignNotification(message, eventType) {
+  const container = document.getElementById("messages");
+  const empty = document.getElementById("emptyState");
+  if (empty) empty.style.display = "none";
+
+  const div = document.createElement("div");
+  let cls = "info", icon = "→";
+  if (eventType === "goal_achieved") { cls = "success"; icon = "✓"; }
+  else if (eventType === "max_reached" || eventType === "error") { cls = "warning"; icon = "!"; }
+  else if (eventType === "auto_reply") { cls = "info"; icon = "↩"; }
+  else if (eventType === "reply_received") { cls = "info"; icon = "←"; }
+
+  div.className = `campaign-notification ${cls}`;
+  div.innerHTML = `<span class="notif-icon">${icon}</span> ${esc(message)}`;
+  container.appendChild(div);
+  scrollBottom();
+}
+
+function showThinking() {
+  const container = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "thinking";
+  div.id = "thinking";
+  div.innerHTML = `
+    <div class="avatar agent-avatar">✉</div>
+    <div class="thinking-dots"><span></span><span></span><span></span></div>`;
+  container.appendChild(div);
+  scrollBottom();
+}
+
+function hideThinking() {
+  const el = document.getElementById("thinking");
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  if (sending) return;
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (!currentConvId) {
+    const res = await fetch("/api/conversations", { method: "POST" });
+    const data = await res.json();
+    currentConvId = data.id;
+    loadConversations();
+  }
+
+  input.value = "";
+  autoResize(input);
+  document.getElementById("sendBtn").disabled = true;
+  sending = true;
+
+  appendMessage("user", text);
+  showThinking();
+
+  try {
+    const res = await fetch(`/api/conversations/${currentConvId}/message`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text }),
+    });
+    const data = await res.json();
+    hideThinking();
+    appendMessage("assistant", data.reply, data.tools_used);
+    if (data.title) loadConversations();
+    loadCampaigns();
+  } catch (e) {
+    hideThinking();
+    appendMessage("assistant", "Connection error. Is the server running?");
+  }
+  sending = false;
+  input.focus();
+}
+
+async function pollCampaignEvents() {
+  try {
+    const url = lastEventTimestamp
+      ? `/api/campaigns/events?since=${encodeURIComponent(lastEventTimestamp)}`
+      : `/api/campaigns/events`;
+    const res = await fetch(url);
+    const events = await res.json();
+    if (events.length > 0) {
+      if (currentView === "chat") {
+        events.forEach(e => {
+          appendCampaignNotification(e.message, e.type);
+          lastEventTimestamp = e.timestamp;
+        });
+      } else {
+        events.forEach(e => { lastEventTimestamp = e.timestamp; });
+      }
+      loadCampaigns();
+    }
+  } catch (e) {}
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  document.getElementById("sendBtn").disabled = !e.target.value.trim();
+}
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 160) + "px";
+  document.getElementById("sendBtn").disabled = !el.value.trim();
+}
+
+function scrollBottom() {
+  const m = document.getElementById("messages");
+  m.scrollTop = m.scrollHeight;
+}
+
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s || "";
+  return d.innerHTML;
+}
+
+function formatText(s) {
+  let t = esc(s);
+  t = t.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  t = t.replace(/^[-•] (.+)$/gm, "• $1");
+  t = t.replace(/^(\d+)\. (.+)$/gm, "$1. $2");
+  return t;
+}
+
+// ============================
+// BUILDER
+// ============================
+let builderCheckpoints = [];
+
+async function loadInboxes() {
+  try {
+    const res = await fetch("/api/inboxes");
+    const data = await res.json();
+    // AgentMail returns {count, inboxes: [...]} not a flat array
+    const inboxes = data.inboxes || data.items || (Array.isArray(data) ? data : []);
+    const sel = document.getElementById("bInbox");
+    sel.innerHTML = "";
+    if (!inboxes.length) {
+      sel.innerHTML = '<option value="">No inboxes available</option>';
+      return;
+    }
+    inboxes.forEach(inbox => {
+      const opt = document.createElement("option");
+      const id = inbox.inbox_id || inbox.id || "";
+      opt.value = id;
+      opt.textContent = id;
+      sel.appendChild(opt);
+    });
+  } catch(e) {
+    document.getElementById("bInbox").innerHTML = '<option value="">Failed to load inboxes</option>';
+  }
+}
+
+async function loadTemplates() {
+  try {
+    const res = await fetch("/api/templates");
+    const templates = await res.json();
+    const sel = document.getElementById("bTemplate");
+    // Keep the "None" default option, clear the rest
+    sel.innerHTML = '<option value="">None</option>';
+    templates.forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = t.name || t.id;
+      sel.appendChild(opt);
+    });
+  } catch(e) {
+    // Templates endpoint may not exist; silently ignore
+  }
+}
+
+async function applyTemplate(templateId) {
+  if (!templateId) return;
+  try {
+    const res = await fetch(`/api/templates/${templateId}`);
+    const t = await res.json();
+    const cfg = t.config || t;
+    if (cfg.to) document.getElementById("bTo").value = cfg.to;
+    if (cfg.subject) document.getElementById("bSubject").value = cfg.subject;
+    if (cfg.body) document.getElementById("bBody").value = cfg.body;
+    if (cfg.inbox_id) document.getElementById("bInbox").value = cfg.inbox_id;
+    if (cfg.sender_name) document.getElementById("bName").value = cfg.sender_name;
+    if (cfg.sender_role) document.getElementById("bRole").value = cfg.sender_role;
+    if (cfg.context) document.getElementById("bContext").value = cfg.context;
+    if (cfg.tone) document.getElementById("bTone").value = cfg.tone;
+    if (cfg.max_exchanges) {
+      document.getElementById("bMaxExchanges").value = cfg.max_exchanges;
+      document.getElementById("bMaxExchangesVal").textContent = cfg.max_exchanges;
+    }
+    if (cfg.delay_min !== undefined && cfg.delay_max !== undefined) {
+      document.getElementById("bDelay").value = `${cfg.delay_min},${cfg.delay_max}`;
+    }
+    if (cfg.goal) document.getElementById("bGoal").value = cfg.goal;
+    if (cfg.success_criteria) document.getElementById("bSuccess").value = cfg.success_criteria;
+    if (Array.isArray(cfg.checkpoints)) {
+      builderCheckpoints = cfg.checkpoints.map(cp => ({ at: cp.at || 2, action: cp.action || "" }));
+      renderCheckpoints();
+    }
+  } catch(e) {
+    // Silently ignore if template fetch fails
+  }
+}
+
+function renderCheckpoints() {
+  const container = document.getElementById("bCheckpoints");
+  container.innerHTML = "";
+  builderCheckpoints.forEach((cp, i) => {
+    const row = document.createElement("div");
+    row.className = "builder-checkpoint";
+    row.id = `checkpoint_${i}`;
+
+    // Build exchange options 2-10
+    let opts = "";
+    for (let v = 2; v <= 10; v++) {
+      opts += `<option value="${v}" ${cp.at == v ? 'selected' : ''}>${v}</option>`;
+    }
+
+    row.innerHTML = `
+      <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">At exchange</span>
+      <select onchange="builderCheckpoints[${i}].at = parseInt(this.value)">${opts}</select>
+      <span class="builder-checkpoint-arrow">→</span>
+      <input type="text" placeholder="e.g. escalate urgency" value="${esc(cp.action)}"
+        oninput="builderCheckpoints[${i}].action = this.value">
+      <button class="builder-checkpoint-remove" onclick="removeCheckpoint(${i})" title="Remove">✕</button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function addCheckpoint() {
+  builderCheckpoints.push({ at: 2, action: "" });
+  renderCheckpoints();
+}
+
+function removeCheckpoint(index) {
+  builderCheckpoints.splice(index, 1);
+  renderCheckpoints();
+}
+
+function toggleTemplateName(checked) {
+  document.getElementById("bTemplateNameField").style.display = checked ? "block" : "none";
+}
+
+function resetBuilderForm() {
+  document.getElementById("bTo").value = "";
+  document.getElementById("bSubject").value = "";
+  document.getElementById("bBody").value = "";
+  document.getElementById("bName").value = "";
+  document.getElementById("bRole").value = "";
+  document.getElementById("bContext").value = "";
+  document.getElementById("bTone").value = "friendly";
+  document.getElementById("bMaxExchanges").value = "5";
+  document.getElementById("bMaxExchangesVal").textContent = "5";
+  document.getElementById("bDelay").value = "8,25";
+  document.getElementById("bGoal").value = "";
+  document.getElementById("bSuccess").value = "";
+  document.getElementById("bTemplate").value = "";
+  document.getElementById("bSaveTemplate").checked = false;
+  document.getElementById("bTemplateName").value = "";
+  document.getElementById("bTemplateNameField").style.display = "none";
+  document.getElementById("bError").style.display = "none";
+  builderCheckpoints = [];
+  renderCheckpoints();
+}
+
+async function launchCampaign() {
+  const errorEl = document.getElementById("bError");
+  errorEl.style.display = "none";
+
+  const to = document.getElementById("bTo").value.trim();
+  const subject = document.getElementById("bSubject").value.trim();
+  const body = document.getElementById("bBody").value.trim();
+  const inbox_id = document.getElementById("bInbox").value;
+  const goal = document.getElementById("bGoal").value.trim();
+
+  // Validation
+  if (!to) { showBuilderError("Recipient email is required."); return; }
+  if (!subject) { showBuilderError("Subject is required."); return; }
+  if (!body) { showBuilderError("Initial message is required."); return; }
+  if (!goal) { showBuilderError("Goal is required."); return; }
+  if (!inbox_id) { showBuilderError("Please select an inbox."); return; }
+
+  const delayVal = document.getElementById("bDelay").value.split(",");
+  const delay_min = parseInt(delayVal[0], 10);
+  const delay_max = parseInt(delayVal[1], 10);
+  const max_exchanges = parseInt(document.getElementById("bMaxExchanges").value, 10);
+  const tone = document.getElementById("bTone").value;
+  const sender_name = document.getElementById("bName").value.trim();
+  const sender_role = document.getElementById("bRole").value.trim();
+  const context = document.getElementById("bContext").value.trim();
+  const success_criteria = document.getElementById("bSuccess").value.trim();
+  const save_as_template = document.getElementById("bSaveTemplate").checked;
+  const template_name = document.getElementById("bTemplateName").value.trim();
+
+  const payload = {
+    to,
+    subject,
+    body,
+    inbox_id,
+    goal,
+    tone,
+    max_exchanges,
+    delay_min,
+    delay_max,
+    checkpoints: builderCheckpoints,
+  };
+  if (sender_name) payload.sender_name = sender_name;
+  if (sender_role) payload.sender_role = sender_role;
+  if (context) payload.context = context;
+  if (success_criteria) payload.success_criteria = success_criteria;
+  if (save_as_template) {
+    payload.save_as_template = true;
+    if (template_name) payload.template_name = template_name;
+  }
+
+  const btn = document.getElementById("bLaunchBtn");
+  btn.disabled = true;
+  btn.textContent = "Launching…";
+
+  try {
+    const res = await fetch("/api/campaigns/launch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      let msg = "Launch failed.";
+      try { const d = await res.json(); msg = d.error || d.message || msg; } catch(e) {}
+      showBuilderError(msg);
+      btn.disabled = false;
+      btn.textContent = "Launch Campaign →";
+      return;
+    }
+
+    // Show success banner briefly
+    const banner = document.getElementById("builderSuccessBanner");
+    banner.style.display = "flex";
+
+    // Reload campaigns list
+    await loadCampaigns();
+
+    // If template was saved, reload templates
+    if (save_as_template) await loadTemplates();
+
+    // After 1.2s switch to dashboard
+    setTimeout(() => {
+      banner.style.display = "none";
+      resetBuilderForm();
+      btn.disabled = false;
+      btn.textContent = "Launch Campaign →";
+      switchView("dashboard");
+    }, 1200);
+
+  } catch(e) {
+    showBuilderError("Connection error. Is the server running?");
+    btn.disabled = false;
+    btn.textContent = "Launch Campaign →";
+  }
+}
+
+function showBuilderError(msg) {
+  const el = document.getElementById("bError");
+  el.textContent = msg;
+  el.style.display = "block";
+  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ============================
+// INIT
+// ============================
+loadConversations();
+loadCampaigns();
+loadInboxes();
+loadTemplates();
+setInterval(pollCampaignEvents, 15000);
+setTimeout(pollCampaignEvents, 2000);
+</script>
+</body>
+</html>

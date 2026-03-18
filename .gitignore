@@ -1,0 +1,34 @@
+# Private data — API keys
+.env
+
+# User data — conversations and campaigns contain personal emails
+conversations/
+campaigns/
+templates_store/
+
+# Logs
+*.log
+agent.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.Python
+*.egg-info/
+dist/
+build/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude
+.claude/
